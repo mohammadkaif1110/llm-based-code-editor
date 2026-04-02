@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>AI Code Editor — Your Coding Mentor</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="AI-powered code editor with error database that helps developers understand errors and improve debugging skills" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg-primary: #0a0a1a;
+      --bg-secondary: #12122a;
+      --bg-glass: rgba(20, 20, 50, 0.6);
+      --bg-glass-hover: rgba(30, 30, 70, 0.7);
+      --border-glass: rgba(255, 255, 255, 0.08);
+      --border-glow: rgba(99, 102, 241, 0.4);
+      --text-primary: #f0f0ff;
+      --text-secondary: #9ca3af;
+      --text-muted: #6b7280;
+      --accent-blue: #6366f1;
+      --accent-purple: #8b5cf6;
+      --accent-pink: #ec4899;
+      --accent-green: #10b981;
+      --accent-orange: #f59e0b;
+      --accent-cyan: #06b6d4;
+      --terminal-bg: #0d0d1a;
+      --terminal-text: #00ff88;
+      --error-red: #ef4444;
+      --gradient-primary: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #ec4899 100%);
+      --gradient-blue: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+      --gradient-green: linear-gradient(135deg, #059669 0%, #10b981 100%);
+      --gradient-orange: linear-gradient(135deg, #d97706 0%, #f59e0b 100%);
+      --gradient-cyan: linear-gradient(135deg, #0891b2 0%, #06b6d4 100%);
+      --gradient-pink: linear-gradient(135deg, #db2777 0%, #ec4899 100%);
+      --shadow-glow: 0 0 30px rgba(99, 102, 241, 0.15);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      overflow-x: hidden;
+    }
+
+    /* Animated gradient background */
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: 
+        radial-gradient(ellipse at 20% 20%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 80%, rgba(139, 92, 246, 0.1) 0%, transparent 50%),
+        radial-gradient(ellipse at 50% 50%, rgba(236, 72, 153, 0.05) 0%, transparent 50%);
+      animation: backgroundPulse 15s ease-in-out infinite;
+      z-index: -1;
+    }
+
+    @keyframes backgroundPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 24px;
+      min-height: 100vh;
+    }
+
+    /* Header Styles */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      padding: 20px 24px;
+      background: var(--bg-glass);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--border-glass);
+      border-radius: 16px;
+      box-shadow: var(--shadow-glow);
+    }
+
+    .logo-section {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .logo-icon {
+      width: 48px;
+      height: 48px;
+      background: var(--gradient-primary);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+    }
+
+    h1 {
+      font-size: 24px;
+      font-weight: 700;
+      background: var(--gradient-primary);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .controls label {
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    select {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      border: 1px solid var(--border-glass);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      outline: none;
+    }
+
+    select:hover, select:focus {
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+    }
+
+    /* Editor Section */
+    .editor-section {
+      background: var(--bg-glass);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--border-glass);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-glow);
+    }
+
+    .editor-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-glass);
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+
+    .dot.red { background: #ff5f57; }
+    .dot.yellow { background: #ffbd2e; }
+    .dot.green { background: #28c840; }
+
+    .file-name {
+      margin-left: 12px;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .db-status {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--accent-green);
+      padding: 4px 10px;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.2);
+      border-radius: 20px;
+    }
+
+    .db-status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    #editor {
+      width: 100%;
+      height: 320px;
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      line-height: 1.6;
+      padding: 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border-glass);
+      resize: vertical;
+      outline: none;
+      transition: all 0.3s ease;
+    }
+
+    #editor:focus {
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+    }
+
+    #editor::placeholder {
+      color: var(--text-muted);
+    }
+
+    /* Search Input Section */
+    .search-section {
+      display: none;
+      margin-bottom: 20px;
+      background: var(--bg-glass);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--border-glass);
+      border-radius: 16px;
+      padding: 16px 20px;
+      box-shadow: var(--shadow-glow);
+      animation: slideDown 0.3s ease;
+    }
+
+    .search-section.active {
+      display: block;
+    }
+
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .search-input-wrapper {
+      display: flex;
+      gap: 12px;
+    }
+
+    .search-input-wrapper input {
+      flex: 1;
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      border: 1px solid var(--border-glass);
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      outline: none;
+      transition: all 0.3s ease;
+    }
+
+    .search-input-wrapper input:focus {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.15);
+    }
+
+    .search-input-wrapper input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .search-submit-btn {
+      background: var(--gradient-cyan);
+      color: white;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      white-space: nowrap;
+    }
+
+    .search-submit-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(6, 182, 212, 0.3);
+    }
+
+    .search-label {
+      display: block;
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+      font-weight: 500;
+    }
+
+    /* Action Buttons */
+    .action-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 24px;
+      border: none;
+      border-radius: 12px;
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      overflow: hidden;
+      color: white;
+    }
+
+    .btn::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+      transition: left 0.5s ease;
+    }
+
+    .btn:hover::before {
+      left: 100%;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-explain {
+      background: var(--gradient-blue);
+      box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+    }
+
+    .btn-compile {
+      background: var(--gradient-green);
+      box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+    }
+
+    .btn-debug {
+      background: var(--gradient-orange);
+      box-shadow: 0 4px 15px rgba(245, 158, 11, 0.3);
+    }
+
+    .btn-search {
+      background: var(--gradient-cyan);
+      box-shadow: 0 4px 15px rgba(6, 182, 212, 0.3);
+    }
+
+    .btn-analyze {
+      background: var(--gradient-pink);
+      box-shadow: 0 4px 15px rgba(236, 72, 153, 0.3);
+    }
+
+    .btn-history {
+      background: var(--gradient-primary);
+      box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3);
+    }
+
+    .btn-icon {
+      font-size: 18px;
+    }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* DB Match Badge */
+    .db-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 10px;
+      background: rgba(6, 182, 212, 0.15);
+      border: 1px solid rgba(6, 182, 212, 0.3);
+      border-radius: 20px;
+      font-size: 11px;
+      color: var(--accent-cyan);
+      font-weight: 600;
+      margin-left: 8px;
+    }
+
+    .error-type-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 10px;
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      border-radius: 20px;
+      font-size: 11px;
+      color: var(--error-red);
+      font-weight: 600;
+      margin-left: 8px;
+    }
+
+    /* DB Results Card */
+    .db-result-card {
+      background: rgba(6, 182, 212, 0.05);
+      border: 1px solid rgba(6, 182, 212, 0.15);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin: 8px 0;
+    }
+
+    .db-result-card h4 {
+      color: var(--accent-cyan);
+      font-size: 13px;
+      margin-bottom: 6px;
+    }
+
+    .db-result-card p {
+      color: var(--text-secondary);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .db-result-card .hint-list {
+      list-style: none;
+      padding: 0;
+      margin-top: 6px;
+    }
+
+    .db-result-card .hint-list li {
+      color: var(--accent-green);
+      font-size: 12px;
+      padding: 2px 0;
+    }
+
+    .db-result-card .hint-list li::before {
+      content: '💡 ';
+    }
+
+    /* Output Terminal */
+    .terminal-section {
+      background: var(--bg-glass);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--border-glass);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: var(--shadow-glow);
+    }
+
+    .terminal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: rgba(0, 0, 0, 0.2);
+      border-bottom: 1px solid var(--border-glass);
+    }
+
+    .terminal-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .terminal-title-icon {
+      font-size: 16px;
+    }
+
+    .clear-btn {
+      background: transparent;
+      border: 1px solid var(--border-glass);
+      color: var(--text-secondary);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .clear-btn:hover {
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+    }
+
+    #terminal {
+      min-height: 200px;
+      max-height: 500px;
+      overflow-y: auto;
+      padding: 16px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      line-height: 1.7;
+      white-space: pre-wrap;
+      word-break: break-word;
+      background: var(--terminal-bg);
+    }
+
+    .output-line {
+      margin-bottom: 4px;
+    }
+
+    .output-success {
+      color: var(--terminal-text);
+    }
+
+    .output-error {
+      color: var(--error-red);
+    }
+
+    .output-info {
+      color: var(--accent-blue);
+    }
+
+    .output-warning {
+      color: var(--accent-orange);
+    }
+
+    .output-prompt {
+      color: var(--accent-purple);
+    }
+
+    .output-db {
+      color: var(--accent-cyan);
+    }
+
+    /* Tips section */
+    .tips {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 20px;
+      padding: 14px 18px;
+      background: rgba(99, 102, 241, 0.1);
+      border: 1px solid rgba(99, 102, 241, 0.2);
+      border-radius: 10px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .tips-icon {
+      color: var(--accent-blue);
+      font-size: 18px;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--bg-secondary);
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--text-muted);
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--text-secondary);
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .container {
+        padding: 16px;
+      }
+
+      header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      h1 {
+        font-size: 20px;
+      }
+
+      .action-buttons {
+        flex-direction: column;
+      }
+
+      .btn {
+        width: 100%;
+        justify-content: center;
+      }
+
+      #editor {
+        height: 250px;
+        font-size: 13px;
+      }
+    }
+
+    /* Animation for new messages */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .message-new {
+      animation: fadeIn 0.3s ease;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header>
+      <div class="logo-section">
+        <div class="logo-icon">🤖</div>
+        <div>
+          <h1>AI Code Editor</h1>
+          <div class="subtitle">Your intelligent coding mentor • JavaScript • Python • Java</div>
+        </div>
+      </div>
+      <div class="controls">
+        <label for="language">Language</label>
+        <select id="language">
+          <option value="javascript">JavaScript</option>
+          <option value="python">Python</option>
+          <option value="java">Java</option>
+        </select>
+      </div>
+    </header>
+
+    <!-- Code Editor -->
+    <div class="editor-section">
+      <div class="editor-header">
+        <div class="dot red"></div>
+        <div class="dot yellow"></div>
+        <div class="dot green"></div>
+        <span class="file-name" id="fileName">untitled.js</span>
+        <div class="db-status">
+          <span class="db-status-dot"></span>
+          <span>Error DB Connected</span>
+        </div>
+      </div>
+      <textarea 
+        id="editor" 
+        placeholder="// Write your code here...&#10;// Press one of the buttons below to get help from AI&#10;&#10;function example() {&#10;  console.log('Hello, World!');&#10;}"
+        spellcheck="false"
+      ></textarea>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="action-buttons">
+      <button class="btn btn-compile" id="compileBtn" title="Compile and run your code">
+        <span class="btn-icon">▶️</span>
+        <span class="btn-text">Run Code</span>
+      </button>
+      <button class="btn btn-explain" id="explainBtn" title="Get a conceptual explanation of any errors">
+        <span class="btn-icon">💡</span>
+        <span class="btn-text">Explain Error</span>
+      </button>
+      <button class="btn btn-debug" id="debugBtn" title="Get debugging strategies and approaches">
+        <span class="btn-icon">🔍</span>
+        <span class="btn-text">Debug Advice</span>
+      </button>
+      <button class="btn btn-history" id="historyBtn" title="View past LLM suggestions">
+        <span class="btn-icon">🕒</span>
+        <span class="btn-text">History</span>
+      </button>
+    </div>
+
+    <!-- Terminal Output -->
+    <div class="terminal-section">
+      <div class="terminal-header">
+        <div class="terminal-title">
+          <span class="terminal-title-icon">📟</span>
+          Output Console
+        </div>
+        <button class="clear-btn" id="clearBtn">Clear</button>
+      </div>
+      <div id="terminal"><span class="output-prompt">✨ Ready to help! Write some code and click a button to get started.
+📦 Error Database loaded — supports JavaScript, Python, and Java errors.</span></div>
+    </div>
+
+    <!-- History Section (toggleable) -->
+    <div class="search-section" id="historySection" style="max-height: 400px; overflow-y: auto;">
+      <h3 style="margin-bottom: 12px; font-size: 15px; color: var(--text-primary); display: flex; align-items: center; gap: 8px;">
+        <span style="font-size: 18px;">🕒</span> LLM Suggestion History
+      </h3>
+      <div id="historyContent">Loading...</div>
+    </div>
+
+    <!-- Tips -->
+    <div class="tips">
+      <span class="tips-icon">💡</span>
+      <span><strong>Tip:</strong> This editor provides <em>guidance and approaches</em>, not direct solutions. Run your code → if there's an error → click "Explain Error" or "Debug Advice" for hints!</span>
+    </div>
+  </div>
+
+  <script>
+    // Configuration
+    const API_BASE = 'http://localhost:3001/api';
+    
+    // Elements
+    const editor = document.getElementById('editor');
+    const terminal = document.getElementById('terminal');
+    const languageSelect = document.getElementById('language');
+    const fileName = document.getElementById('fileName');
+    const explainBtn = document.getElementById('explainBtn');
+    const compileBtn = document.getElementById('compileBtn');
+    const debugBtn = document.getElementById('debugBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const historyBtn = document.getElementById('historyBtn');
+    const historySection = document.getElementById('historySection');
+    const historyContent = document.getElementById('historyContent');
+
+    // Track last compilation error for context
+    let lastCompileError = null;
+
+    // Update filename based on language
+    const fileExtensions = {
+      javascript: 'script.js',
+      python: 'main.py',
+      java: 'Main.java'
+    };
+
+    // Sample code for each language
+    const sampleCode = {
+      javascript: `// Welcome to AI Code Editor!
+// Try writing some code with an intentional error
+// Then click "Run Code" to see the error
+
+function greet(name) {
+  console.log("Hello, " + name);
+}
+
+greet("World");`,
+      python: `# Welcome to AI Code Editor!
+# Try writing some Python code
+# Click "Run Code" to execute
+
+def greet(name):
+    print(f"Hello, {name}!")
+
+greet("World")`,
+      java: `// Welcome to AI Code Editor!
+// Write your Java code with a public class
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("Hello, World!");
+    }
+}`
+    };
+
+    languageSelect.addEventListener('change', () => {
+      const lang = languageSelect.value;
+      fileName.textContent = fileExtensions[lang] || 'untitled';
+      // Update sample code if editor still has the default
+      if (editor.value.includes('Welcome to AI Code Editor')) {
+        editor.value = sampleCode[lang];
+      }
+    });
+
+    // Toggle history section
+    historyBtn.addEventListener('click', async () => {
+      historySection.classList.toggle('active');
+      if (historySection.classList.contains('active')) {
+        await loadHistory();
+      }
+    });
+
+    async function loadHistory() {
+      historyContent.innerHTML = '<div class="spinner" style="margin: 20px auto; display: block; border-color: rgba(139,92,246,0.3); border-top-color: #8b5cf6;"></div>';
+      try {
+        const response = await fetch(`${API_BASE}/suggestions`);
+        const data = await response.json();
+        
+        if (data.success && data.count > 0) {
+          let html = '';
+          for (const item of data.suggestions) {
+            html += `<div class="db-result-card" style="display: flex; flex-direction: column; gap: 8px;">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                  <span style="color: var(--accent-purple); font-weight: 600;">#${item.id}</span>
+                  <span style="font-size: 11px; color: var(--text-muted); margin-left: 8px;">${new Date(item.created_at).toLocaleString()}</span>
+                </div>
+                <span style="font-size: 11px; text-transform: uppercase; padding: 2px 6px; border-radius: 4px; background: ${item.suggestion_type === 'explain' ? 'rgba(59, 130, 246, 0.2); color: var(--accent-blue)' : item.suggestion_type === 'debug' ? 'rgba(245, 158, 11, 0.2); color: var(--accent-orange)' : 'rgba(236, 72, 153, 0.2); color: var(--accent-pink)'}">
+                  ${item.suggestion_type}
+                </span>
+              </div>
+              <div style="font-size: 12px; color: var(--accent-green);">
+                ${item.language.toUpperCase()} ${item.error_message ? `— ${escapeHtml(item.error_message.substring(0, 50))}${item.error_message.length > 50 ? '...' : ''}` : ''}
+              </div>
+              <button onclick="loadSuggestionById(${item.id})" class="clear-btn" style="width: 100%; border-color: rgba(139, 92, 246, 0.3); color: var(--accent-purple); margin-top: 4px;">View Guidance</button>
+            </div>`;
+          }
+          historyContent.innerHTML = html;
+        } else {
+          historyContent.innerHTML = '<div style="text-align: center; color: var(--text-muted); padding: 20px;">No history available yet.</div>';
+        }
+      } catch (err) {
+        historyContent.innerHTML = '<div style="color: var(--error-red); padding: 20px;">Failed to load history.</div>';
+      }
+    }
+
+    window.loadSuggestionById = async function(id) {
+      try {
+        const response = await fetch(`${API_BASE}/suggestions/${id}`);
+        const data = await response.json();
+        if (data.success) {
+          appendToTerminal(`<strong>🕒 Viewing Past Guidance (#${id}):</strong>\n\n` + formatMarkdown(data.suggestion.suggestion), 'prompt');
+          historySection.classList.remove('active');
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    };
+
+    // Clear terminal
+    clearBtn.addEventListener('click', () => {
+      terminal.innerHTML = '<span class="output-prompt">✨ Console cleared. Ready for new output.\n📦 Error Database loaded.</span>';
+      lastCompileError = null;
+    });
+
+    // Utility: Append to terminal with animation
+    function appendToTerminal(html, type = 'info') {
+      const outputClass = `output-${type}`;
+      const timestamp = new Date().toLocaleTimeString();
+      
+      if (terminal.querySelector('.output-prompt')) {
+        terminal.innerHTML = '';
+      }
+      
+      const wrapper = document.createElement('div');
+      wrapper.className = `output-line ${outputClass} message-new`;
+      wrapper.innerHTML = `<span style="color: var(--text-muted)">[${timestamp}]</span> ${html}`;
+      terminal.appendChild(wrapper);
+      terminal.scrollTop = terminal.scrollHeight;
+    }
+
+    // Utility: Append raw HTML block to terminal
+    function appendRawToTerminal(html) {
+      if (terminal.querySelector('.output-prompt')) {
+        terminal.innerHTML = '';
+      }
+      
+      const wrapper = document.createElement('div');
+      wrapper.className = 'message-new';
+      wrapper.innerHTML = html;
+      terminal.appendChild(wrapper);
+      terminal.scrollTop = terminal.scrollHeight;
+    }
+
+    // Utility: Set button loading state
+    function setLoading(button, loading) {
+      const iconSpan = button.querySelector('.btn-icon');
+      
+      if (loading) {
+        button.disabled = true;
+        iconSpan.innerHTML = '<div class="spinner"></div>';
+      } else {
+        button.disabled = false;
+        // Restore original icon
+        if (button === explainBtn) iconSpan.textContent = '💡';
+        else if (button === compileBtn) iconSpan.textContent = '▶️';
+        else if (button === historyBtn) iconSpan.textContent = '🕒';
+      }
+    }
+
+    // Format DB results into HTML
+    function formatDBResults(dbContext) {
+      if (!dbContext || dbContext.length === 0) return '';
+      
+      let html = '<div style="margin: 8px 0;">';
+      for (const item of dbContext) {
+        html += `<div class="db-result-card">
+          <h4>📦 ${item.error_type} — "${item.keyword}"</h4>
+          <p>${item.description}</p>
+          <ul class="hint-list">
+            ${item.hints.slice(0, 3).map(h => `<li>${escapeHtml(h)}</li>`).join('')}
+          </ul>
+        </div>`;
+      }
+      html += '</div>';
+      return html;
+    }
+
+    // API: Compile
+    compileBtn.addEventListener('click', async () => {
+      const code = editor.value.trim();
+      if (!code) {
+        appendToTerminal('⚠️ Please write some code first!', 'warning');
+        return;
+      }
+
+      setLoading(compileBtn, true);
+      appendToTerminal(`🔄 Running ${languageSelect.value} code...`, 'info');
+      lastCompileError = null;
+
+      try {
+        const response = await fetch(`${API_BASE}/compile`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            code: code,
+            language: languageSelect.value
+          })
+        });
+
+        const data = await response.json();
+        
+        if (data.success) {
+          appendToTerminal('<strong>✅ Execution Result:</strong>\n\n' + escapeHtml(data.output), 'success');
+        } else {
+          const errorInfo = data.error ? 
+            `${data.error.name}: ${data.error.message}${data.error.line ? ` (Line ${data.error.line})` : ''}` :
+            (data.message || 'Unknown error');
+          
+          lastCompileError = errorInfo;
+          
+          appendToTerminal('<strong>❌ Error:</strong>\n\n' + escapeHtml(errorInfo), 'error');
+          
+          // Show error type badge if detected
+          const errorType = detectErrorTypeClient(errorInfo);
+          if (errorType) {
+            appendRawToTerminal(`<div style="margin: 8px 0;">
+              <span class="error-type-badge">🏷️ ${errorType}</span>
+              <span class="db-badge">📦 DB Match Available</span>
+              <span style="color: var(--text-muted); font-size: 12px; margin-left: 8px;">Click "Explain Error" for hints</span>
+            </div>`);
+          }
+        }
+      } catch (err) {
+        appendToTerminal('❌ Could not connect to the server. Make sure the backend is running on localhost:3001', 'error');
+      } finally {
+        setLoading(compileBtn, false);
+      }
+    });
+
+    // API: Explain Error
+    explainBtn.addEventListener('click', async () => {
+      const code = editor.value.trim();
+      if (!code) {
+        appendToTerminal('⚠️ Please write some code first!', 'warning');
+        return;
+      }
+
+      setLoading(explainBtn, true);
+      appendToTerminal('🔄 Searching error database & analyzing with AI...', 'info');
+
+      try {
+        const response = await fetch(`${API_BASE}/explain-error`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            code: code,
+            language: languageSelect.value,
+            error: lastCompileError || ''
+          })
+        });
+
+        const data = await response.json();
+        
+        if (data.success) {
+          // Show error type and DB match badges
+          let badges = '';
+          if (data.errorType) {
+            badges += `<span class="error-type-badge">🏷️ ${data.errorType}</span>`;
+          }
+          if (data.dbMatches > 0) {
+            badges += `<span class="db-badge">📦 ${data.dbMatches} DB Match${data.dbMatches > 1 ? 'es' : ''}</span>`;
+          }
+
+          if (badges) {
+            appendRawToTerminal(`<div style="margin: 4px 0 8px 0;">${badges}</div>`);
+          }
+
+          if (data.suggestionId) {
+            appendRawToTerminal(`<div style="margin: 4px 0 8px 0;"><span class="db-badge" style="background: rgba(139, 92, 246, 0.15); border-color: rgba(139, 92, 246, 0.3); color: var(--accent-purple);">💾 Saved as #${data.suggestionId}</span></div>`);
+          }
+
+          // Show DB context first
+          if (data.dbContext && data.dbContext.length > 0) {
+            appendRawToTerminal(formatDBResults(data.dbContext));
+          }
+
+          // Show LLM explanation
+          appendToTerminal('<strong>💡 AI Analysis & Approach:</strong>\n\n' + formatMarkdown(data.explanation), 'success');
+        } else {
+          // Even if LLM fails, show DB context
+          if (data.dbContext && data.dbContext.length > 0) {
+            appendToTerminal('<strong>📦 Database Results (AI unavailable):</strong>', 'db');
+            appendRawToTerminal(formatDBResults(data.dbContext));
+          }
+          appendToTerminal('❌ ' + (data.explanation || data.message), 'error');
+        }
+      } catch (err) {
+        appendToTerminal('❌ Could not connect to the AI service. Make sure the backend is running on localhost:3001', 'error');
+      } finally {
+        setLoading(explainBtn, false);
+      }
+    });
+
+    // API: Debug Advice
+    debugBtn.addEventListener('click', async () => {
+      const code = editor.value.trim();
+      if (!code) {
+        appendToTerminal('⚠️ Please write some code first!', 'warning');
+        return;
+      }
+
+      setLoading(debugBtn, true);
+      appendToTerminal('🔄 Generating debugging strategies...', 'info');
+
+      try {
+        const response = await fetch(`${API_BASE}/debug-advice`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            code: code,
+            language: languageSelect.value,
+            issue: lastCompileError || 'Code is not working as expected'
+          })
+        });
+
+        const data = await response.json();
+        
+        if (data.success) {
+          if (data.suggestionId) {
+            appendRawToTerminal(`<div style="margin: 4px 0 8px 0;"><span class="db-badge" style="background: rgba(139, 92, 246, 0.15); border-color: rgba(139, 92, 246, 0.3); color: var(--accent-purple);">💾 Saved as #${data.suggestionId}</span></div>`);
+          }
+          appendToTerminal('<strong>🔍 Debugging Strategies:</strong>\n\n' + formatMarkdown(data.advice), 'success');
+        } else {
+          appendToTerminal('❌ ' + (data.advice || data.message), 'error');
+        }
+      } catch (err) {
+        appendToTerminal('❌ Could not connect to the AI service. Make sure the backend is running on localhost:3001', 'error');
+      } finally {
+        setLoading(debugBtn, false);
+      }
+    });
+
+    // Client-side error type detection (quick match for UI badges)
+    function detectErrorTypeClient(errorMsg) {
+      if (!errorMsg) return null;
+      const msg = errorMsg.toLowerCase();
+      
+      const types = [
+        'TypeError', 'SyntaxError', 'ReferenceError', 'RangeError',
+        'NameError', 'IndexError', 'KeyError', 'ValueError',
+        'AttributeError', 'ZeroDivisionError', 'ImportError',
+        'NullPointerException', 'ArrayIndexOutOfBoundsException',
+        'NumberFormatException', 'StackOverflowError',
+        'ClassCastException', 'ArithmeticException'
+      ];
+
+      for (const type of types) {
+        if (msg.includes(type.toLowerCase())) return type;
+      }
+      
+      if (msg.includes('undefined') || msg.includes('is not a function')) return 'TypeError';
+      if (msg.includes('is not defined')) return 'ReferenceError';
+      if (msg.includes('unexpected token')) return 'SyntaxError';
+      return null;
+    }
+
+    // Utility: Escape HTML
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // Utility: Simple markdown formatting
+    function formatMarkdown(text) {
+      return escapeHtml(text)
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.*?)\*/g, '<em>$1</em>')
+        .replace(/`(.*?)`/g, '<code style="background: rgba(99, 102, 241, 0.2); padding: 2px 6px; border-radius: 4px;">$1</code>')
+        .replace(/^### (.*$)/gm, '<strong style="color: var(--accent-purple)">$1</strong>')
+        .replace(/^## (.*$)/gm, '<strong style="color: var(--accent-blue); font-size: 1.1em">$1</strong>')
+        .replace(/^# (.*$)/gm, '<strong style="color: var(--accent-pink); font-size: 1.2em">$1</strong>')
+        .replace(/^- (.*$)/gm, '  • $1')
+        .replace(/^\d+\. (.*$)/gm, '  $&');
+    }
+
+    // Initialize with sample code
+    editor.value = sampleCode.javascript;
+  </script>
+</body>
+</html>
